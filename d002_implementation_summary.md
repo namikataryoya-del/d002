@@ -104,7 +104,8 @@ npm run build
 - d002用のフォント管理ページを追加
 - Local Font Access API対応ブラウザでは、端末内のローカルフォント候補を取得
 - 非対応または権限拒否の場合は、アプリを壊さず静かなメッセージを表示
-- Google Fonts APIは `.env` の `VITE_GOOGLE_FONTS_API_KEY` からAPIキーを読む
+- Google Fonts APIはCloudflare Pages Functionsの `/api/google-fonts` 経由で取得する
+- APIキーはフロントエンドへ出さず、Functions側で `GOOGLE_FONTS_API_KEY` から読む
 - APIキー未設定時は、内蔵のGoogle Fonts候補へフォールバック
 - Google FontsはCSS2 APIの `<link>` を動的追加し、読み込み済みフォント名はSetで重複防止
 - フォント候補カードから `比較に追加` で比較リストへ追加可能
@@ -112,7 +113,8 @@ npm run build
 
 ### Google Fonts API Key の設定
 
-d002でGoogle Fontsの候補一覧をGoogle Fonts Developer APIから取得するには、APIキーを `.env` に設定します。
+d002でGoogle Fontsの候補一覧をGoogle Fonts Developer APIから取得するには、Cloudflare Pagesの環境変数にAPIキーを設定します。
+フロントエンドはGoogle Fonts APIを直接叩かず、内部API `/api/google-fonts` を呼びます。
 
 手順:
 
@@ -124,11 +126,11 @@ d002でGoogle Fontsの候補一覧をGoogle Fonts Developer APIから取得す�
 6. 「APIとサービス」→「認証情報」を開く
 7. 「認証情報を作成」→「APIキー」を選択する
 8. 作成されたAPIキーをコピーする
-9. プロジェクトルートに `.env` を作成する
+9. Cloudflare Pagesの環境変数、またはローカルの `.env` にAPIキーを設定する
 10. 以下のようにAPIキーを設定する
 
 ```env
-VITE_GOOGLE_FONTS_API_KEY=your_api_key_here
+GOOGLE_FONTS_API_KEY=your_api_key_here
 ```
 
 11. 開発サーバーを再起動する
@@ -141,7 +143,7 @@ npm run dev
 
 - `.env` はGitHubにアップしない
 - `.env.example` はGitHubに含めてOK
-- Cloudflare Pagesでは `VITE_GOOGLE_FONTS_API_KEY` をEnvironment variablesに設定する
+- Cloudflare Pagesでは `GOOGLE_FONTS_API_KEY` をEnvironment variablesに設定する
 - Cloudflare PagesでAPIキーを変更した場合は再デプロイが必要
 - 可能ならAPIキーの使用APIをGoogle Fonts Developer APIのみに制限する
 - 本番公開時は必要に応じてHTTP referrer制限も検討する
@@ -149,9 +151,10 @@ npm run dev
 
 実装メモ:
 
-- Viteでは `import.meta.env.VITE_GOOGLE_FONTS_API_KEY` でAPIキーを読む
+- Functionsでは `context.env.GOOGLE_FONTS_API_KEY` でAPIキーを読む
 - Google Fonts Developer APIは候補一覧のJSON取得用
-- 現在のエンドポイントは `https://www.googleapis.com/webfonts/v1/webfonts?key=${apiKey}&sort=popularity`
+- Functions側のエンドポイントは `https://www.googleapis.com/webfonts/v1/webfonts?key=${GOOGLE_FONTS_API_KEY}&sort=popularity`
+- フロント側は `fetch("/api/google-fonts")` を呼ぶ
 - プレビュー表示用のフォントCSS読み込みは、Developer APIではなくGoogle Fonts CSS2 APIの `<link>` を使う
 - CSS2 APIの形式は `https://fonts.googleapis.com/css2?family=${family}:wght@300;400;500;600;700;800;900&display=swap`
 

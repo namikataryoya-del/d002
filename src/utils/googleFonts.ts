@@ -2,11 +2,6 @@ import type { FontCandidate, FontCategory } from "../types";
 
 const loadedFamilies = new Set<string>();
 
-export function hasGoogleFontsApiKey() {
-  const apiKey = getGoogleFontsApiKey();
-  return Boolean(apiKey && apiKey !== "your_google_fonts_api_key_here");
-}
-
 export function loadGoogleFont(family: string) {
   const normalizedFamily = family.trim();
 
@@ -34,6 +29,7 @@ type GoogleFontApiItem = {
 };
 
 type GoogleFontsApiError = {
+  message?: string;
   error?: {
     code?: number;
     message?: string;
@@ -42,13 +38,7 @@ type GoogleFontsApiError = {
 };
 
 export async function fetchGoogleFontCandidates() {
-  const apiKey = getGoogleFontsApiKey();
-
-  if (!apiKey || apiKey === "your_google_fonts_api_key_here") {
-    throw new Error(".env に VITE_GOOGLE_FONTS_API_KEY が設定されていません。");
-  }
-
-  const response = await fetch(`https://www.googleapis.com/webfonts/v1/webfonts?key=${apiKey}&sort=popularity`);
+  const response = await fetch("/api/google-fonts");
 
   if (!response.ok) {
     const detail = await readGoogleFontsError(response);
@@ -79,10 +69,6 @@ export function toGoogleFontCandidate(name: string, category: FontCategory, orig
   } satisfies FontCandidate;
 }
 
-function getGoogleFontsApiKey() {
-  return import.meta.env.VITE_GOOGLE_FONTS_API_KEY?.trim();
-}
-
 function getCategoriesFromSubsets(subsets: string[]) {
   const categories: FontCategory[] = [];
 
@@ -104,7 +90,7 @@ function getCategoriesFromSubsets(subsets: string[]) {
 async function readGoogleFontsError(response: Response) {
   try {
     const data = (await response.json()) as GoogleFontsApiError;
-    const message = data.error?.message;
+    const message = data.message ?? data.error?.message;
     const status = data.error?.status;
     const code = data.error?.code ?? response.status;
 

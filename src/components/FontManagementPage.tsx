@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { GOOGLE_FONT_OPTIONS, LOCAL_FONT_OPTIONS } from "../data";
 import type { FontCandidate, FontCategory, FontLibraryItem, FontSource, LogoFont } from "../types";
-import { fetchGoogleFontCandidates, hasGoogleFontsApiKey, loadGoogleFont, toGoogleFontCandidate } from "../utils/googleFonts";
+import { fetchGoogleFontCandidates, loadGoogleFont, toGoogleFontCandidate } from "../utils/googleFonts";
 
 type FontManagementPageProps = {
   fonts: FontLibraryItem[];
@@ -35,8 +35,6 @@ export function FontManagementPage({
   const [googleStatus, setGoogleStatus] = useState("");
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [verifiedIds, setVerifiedIds] = useState<Set<string>>(() => new Set());
-
-  const apiKeyReady = hasGoogleFontsApiKey();
 
   const filteredFonts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -119,19 +117,13 @@ export function FontManagementPage({
   async function handleLoadGoogleFonts() {
     try {
       setIsGoogleLoading(true);
-      setGoogleStatus(apiKeyReady ? "Google Fonts APIから一覧を読み込んでいます..." : "Google Fonts APIキーが未設定です。内蔵のGoogle Fonts候補を読み込みます。");
+      setGoogleStatus("Google Fonts APIから一覧を読み込んでいます...");
 
-      const googleFonts = apiKeyReady
-        ? await fetchGoogleFontCandidates()
-        : GOOGLE_FONT_OPTIONS.map((font) => toGoogleFontCandidate(font.name, font.category));
+      const googleFonts = await fetchGoogleFontCandidates();
 
       googleFonts.slice(0, 36).forEach((font) => loadGoogleFont(font.family));
       onFontsLoaded(googleFonts);
-      setGoogleStatus(
-        apiKeyReady
-          ? `${googleFonts.length}件のGoogle Fonts候補を読み込みました。`
-          : "Google Fonts APIキーが未設定です。ローカルでは .env に、Cloudflare Pagesでは環境変数に VITE_GOOGLE_FONTS_API_KEY を設定してください。"
-      );
+      setGoogleStatus(`${googleFonts.length}件のGoogle Fonts候補を読み込みました。`);
     } catch (error) {
       const fallbackFonts = GOOGLE_FONT_OPTIONS.map((font) => toGoogleFontCandidate(font.name, font.category));
       fallbackFonts.slice(0, 24).forEach((font) => loadGoogleFont(font.family));
@@ -198,7 +190,7 @@ export function FontManagementPage({
           <h2>Google Fontsを読み込む</h2>
           <p>Google Fonts APIから、日本語と欧文の候補を一覧に追加します。数が多いため、画面には絞り込みながら表示します。</p>
           <p className="font-load-status">
-            {apiKeyReady ? "APIキー設定済み" : "Google Fonts APIキー未設定"}
+            APIキーはCloudflare Pages Functions側で管理します
           </p>
           {googleStatus && <p className="font-load-status">{googleStatus}</p>}
         </div>

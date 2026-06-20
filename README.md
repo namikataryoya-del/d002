@@ -35,9 +35,23 @@ Preview the production build locally:
 npm run preview
 ```
 
-## Google Fonts API Key の設定
+## Google Fonts API
 
-d002でGoogle Fontsの候補一覧を取得するには、Google Fonts Developer API用のAPIキーが必要です。
+d002では、Google Fontsの候補一覧取得にCloudflare Pages Functionsを使います。
+
+フロントエンドからGoogle Fonts APIを直接叩かず、以下の内部APIを呼びます。
+
+```text
+/api/google-fonts
+```
+
+Cloudflare Pages側には、環境変数として以下を設定してください。
+
+```text
+GOOGLE_FONTS_API_KEY
+```
+
+この値には、Google Fonts Developer APIのAPIキーを入れます。APIキーはGitHubに上げないでください。
 
 ### 手順
 
@@ -49,11 +63,11 @@ d002でGoogle Fontsの候補一覧を取得するには、Google Fonts Developer
 6. 「APIとサービス」→「認証情報」を開く
 7. 「認証情報を作成」→「APIキー」を選択する
 8. 作成されたAPIキーをコピーする
-9. プロジェクトルートに `.env` を作成する
+9. Cloudflare Pages の環境変数、またはローカルの `.env` にAPIキーを設定する
 10. 以下のようにAPIキーを設定する
 
 ```env
-VITE_GOOGLE_FONTS_API_KEY=your_api_key_here
+GOOGLE_FONTS_API_KEY=your_api_key_here
 ```
 
 11. 開発サーバーを再起動する
@@ -71,19 +85,19 @@ npm run dev
 
 ### 実装メモ
 
-ViteではAPIキーを次のように読み込みます。
+Google Fonts Developer APIは、Cloudflare Pages Functions内で候補一覧の取得にだけ使います。
 
 ```ts
-const apiKey = import.meta.env.VITE_GOOGLE_FONTS_API_KEY
+const endpoint = `https://www.googleapis.com/webfonts/v1/webfonts?key=${GOOGLE_FONTS_API_KEY}&sort=popularity`
 ```
 
-Google Fonts Developer APIは、候補一覧の取得にだけ使います。
+フロント側は次の内部APIを呼びます。
 
 ```ts
-const endpoint = `https://www.googleapis.com/webfonts/v1/webfonts?key=${apiKey}&sort=popularity`
+fetch("/api/google-fonts")
 ```
 
-実際にプレビューでフォントを表示するCSS読み込みは、Google Fonts CSS2 APIの`link`を使います。
+実際にプレビューでフォントを表示するCSS読み込みは、これまで通りGoogle Fonts CSS2 APIの`link`を使います。
 
 ```ts
 const href = `https://fonts.googleapis.com/css2?family=${family}:wght@300;400;500;600;700;800;900&display=swap`
@@ -106,7 +120,7 @@ Google Fonts APIを使う場合は、Cloudflare Pages側で環境変数を設定
 Name:
 
 ```text
-VITE_GOOGLE_FONTS_API_KEY
+GOOGLE_FONTS_API_KEY
 ```
 
 Value:
